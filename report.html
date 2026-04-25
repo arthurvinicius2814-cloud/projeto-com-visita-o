@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reportar Item - Achados & Perdidos</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="index.html">📊 Dashboard</a>
+      <a href="report.html">➕ Reportar Item</a>
+      <a href="#" onclick="logout()">🚪 Sair</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <main>
+      <div class="card" style="max-width: 700px; margin: 0 auto;">
+        <h1>➕ REPORTAR ITEM</h1>
+        <p style="text-align:center; color:#888; margin-bottom:2rem;">Cadastre um item perdido ou encontrado</p>
+        
+        <form id="reportForm">
+          <input type="text" name="title" placeholder="Título do item (ex: Carteira preta de couro)" required>
+          
+          <textarea name="description" placeholder="Descrição detalhada (cor, marca, tamanho, características...)" required rows="4"></textarea>
+          
+          <input type="text" name="location" placeholder="Local aproximado onde foi perdido/encontrado" required>
+          
+          <input type="text" name="contact" placeholder="Seu contato (telefone, email ou WhatsApp)" required>
+          
+          <select name="type" required>
+            <option value="">Selecione o tipo...</option>
+            <option value="lost">📦 Item Perdido</option>
+            <option value="found">✅ Item Encontrado</option>
+          </select>
+          
+          <label style="color:#888; font-size:0.9rem; margin-bottom:0.5rem; display:block;">
+            📷 Foto do item (opcional):
+          </label>
+          <input type="file" id="photoInput" accept="image/*">
+          <input type="hidden" name="photo" id="photoData">
+          
+          <div style="display:flex; gap:1rem; margin-top:1rem;">
+            <button type="submit" class="btn" style="flex:1;">💾 Salvar Item</button>
+            <a href="index.html" class="btn btn-secondary" style="flex:1; text-align:center; text-decoration:none; padding:15px 0;">❌ Cancelar</a>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <footer style="text-align:center; padding:3rem 1rem; color:#555; border-top:1px solid rgba(120,119,198,0.2); margin-top:3rem;">
+    <p>🌌 Sistema Achados & Perdidos - GitHub Pages Edition</p>
+    <p>📧 Suporte: <a href="mailto:arthurvinicius2814@gmail.com" style="color:var(--primary);">arthurvinicius2814@gmail.com</a></p>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    // Verificar sessão
+    if (!apiCheck().logged_in) {
+      window.location = 'login.html';
+    }
+
+    function logout() {
+      apiLogout();
+      window.location = 'login.html';
+    }
+
+    // Preview da foto em base64
+    document.getElementById('photoInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+          document.getElementById('photoData').value = evt.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    document.getElementById('reportForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const formData = new FormData(e.target);
+      
+      const data = {
+        title: formData.get('title'),
+        description: formData.get('description'),
+        location: formData.get('location'),
+        contact: formData.get('contact'),
+        type: formData.get('type'),
+        photo: document.getElementById('photoData').value || ''
+      };
+      
+      const res = apiCreate(data);
+      if (res.success) {
+        alert('Item reportado com sucesso!');
+        window.location = 'index.html';
+      } else {
+        alert(res.error || 'Erro ao reportar item.');
+      }
+    });
+  </script>
+</body>
+</html>
+

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Achados & Perdidos</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="index.html">📊 Dashboard</a>
+      <a href="report.html">➕ Reportar Item</a>
+      <a href="#" onclick="logout()">🚪 Sair (<span id="navUser">...</span>)</a>
+    </nav>
+  </header>
+
+  <div class="container">
+    <main>
+      <div class="card">
+        <h1>🌌 ACHADOS & PERDIDOS</h1>
+        <p style="text-align:center; color:#888; margin-bottom:2rem;">Visualize e gerencie todos os itens</p>
+
+        <!-- Stats -->
+        <div class="stats-grid" style="margin-bottom:2rem;">
+          <div class="stat-box">
+            <div class="stat-number" id="statTotal">0</div>
+            <div class="stat-label">Total</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number" id="statLost">0</div>
+            <div class="stat-label">Perdidos</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number" id="statFound">0</div>
+            <div class="stat-label">Encontrados</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-number" id="statResolved">0</div>
+            <div class="stat-label">Resolvidos</div>
+          </div>
+        </div>
+        
+        <div class="filters">
+          <input type="text" id="search" placeholder="🔍 Pesquisar item...">
+          <select id="typeFilter">
+            <option value="">Todos os tipos</option>
+            <option value="lost">📦 Perdidos</option>
+            <option value="found">✅ Encontrados</option>
+          </select>
+          <select id="statusFilter">
+            <option value="">Todos os status</option>
+            <option value="active">⏳ Em aberto</option>
+            <option value="resolved">✅ Resolvidos</option>
+          </select>
+        </div>
+
+        <div id="itemsList">Carregando itens...</div>
+      </div>
+    </main>
+  </div>
+
+  <footer style="text-align:center; padding:3rem 1rem; color:#555; border-top:1px solid rgba(120,119,198,0.2); margin-top:3rem;">
+    <p>🌌 Sistema Achados & Perdidos - GitHub Pages Edition</p>
+    <p>📧 Suporte: <a href="mailto:arthurvinicius2814@gmail.com" style="color:var(--primary);">arthurvinicius2814@gmail.com</a></p>
+  </footer>
+
+  <script src="app.js"></script>
+  <script>
+    // Verificar sessão
+    const auth = apiCheck();
+    if (!auth.logged_in) {
+      window.location = 'login.html';
+    } else {
+      document.getElementById('navUser').textContent = auth.username;
+    }
+
+    function logout() {
+      apiLogout();
+      window.location = 'login.html';
+    }
+
+    // ==================== APP ====================
+    class AchadosApp {
+      constructor() {
+        this.items = [];
+        this.filteredItems = [];
+        this.init();
+      }
+
+      init() {
+        this.loadItems();
+        this.bindEvents();
+        this.renderItems();
+        this.updateStats();
+      }
+
+      loadItems() {
+        this.items = apiList();
+        if (this.items.error) {
+          this.items = [];
+          document.getElementById('itemsList').innerHTML = '<p style="text-align:center;color:#ff4444;padding:2rem;">Erro ao carregar itens. Verifique sua conexão.</p>';
+        }
+        this.filteredItems = [...this.items];
+      }
+
+      bindEvents() {
+        const search = document.getElementById('search');
+        const typeFilter = document.getElementById('typeFilter');
+        const statusFilter = document.getElementById('statusFilter');
+
+        if (search) search.addEventListener('input', () => this.applyFilters());
+        if (typeFilter) typeFilter.addEventListener('change', () => this.applyFilters());
+        if (statusFilter) statusFilter.addEventListener('change', () => this.applyFilters());
+      }
+
+      applyFilters() {
+        const query = (document.getElementById('search')?.value || '').toLowerCase();
+        const type = document.getElementById('typeFilter')?.value || '';
+        const status = document.getElementById('statusFilter')?.value || '';
+
+        this.filteredItems = this.items.filter(item => {
+          const matchQuery = !query || 
+            (item.title || '').toLowerCase().includes(query) || 
+            (item.description || '').toLowerCase().includes(query) ||
+            (item.location || '').toLowerCase().includes(query);
+          const matchType = !type || item.type === type;
+          const matchStatus = !status || 
+            (status === 'resolved' ? item.resolved == 1 : item.resolved == 0);
+          return matchQuery && matchType && matchStatus;
+        });
+
+        this.renderItems();
+      }
+
+      updateStats() {
+        const total = this.items.length;
+        const lost = this.items.filter(i => i.type === 'lost').length;
+        const found = this.items.filter(i => i.type === 'found').length;
+        const resolved = this.items.filter(i => i.resolved == 1).length;
+
+        const statTotal = document.getElementById('statTotal');
+        const statLost = document.getElementById('statLost');
+        const statFound = document.getElementById('statFound');
+        const statResolved = document.getElementById('statResolved');
+
+        if (statTotal) statTotal.textContent = total;
+        if (statLost) statLost.textContent = lost;
+        if (statFound) statFound.textContent = found;
+        if (statResolved) statResolved.textContent = resolved;
+      }
+
+      renderItems(items = this.filteredItems) {
+        const container = document.getElementById('itemsList');
+        if (!container) return;
+
+        if (!items.length) {
+          container.innerHTML = `
+            <div class="empty-state">
+              <div class="icon">📭</div>
+              <h3>Nenhum item encontrado</h3>
+              <p>Cadastre seu primeiro item perdido ou encontrado!</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = items.map(item => `
+          <div class="item-card ${item.type === 'lost' ? 'type-lost' : 'type-found'} ${item.resolved == 1 ? 'resolved' : ''}">
+            ${item.photo ? 
+              `<img src="${item.photo}" alt="${escapeHtml(item.title)}" class="item-img">` : 
+              `<div class="item-img-placeholder">📷</div>`
+            }
+            <div class="item-info">
+              <h3>${escapeHtml(item.title)}</h3>
+              <div style="margin:0.5rem 0;">
+                <span class="badge ${item.type === 'lost' ? 'badge-lost' : 'badge-found'}">
+                  ${item.type === 'lost' ? '📦 PERDIDO' : '✅ ENCONTRADO'}
+                </span>
+                <span class="badge ${item.resolved == 1 ? 'badge-resolved' : 'badge-active'}">
+                  ${item.resolved == 1 ? '✅ RESOLVIDO' : '⏳ EM ABERTO'}
+                </span>
+              </div>
+              <p>${escapeHtml(item.description)}</p>
+              <div class="item-meta">
+                <span>📍 ${escapeHtml(item.location)}</span>
+                <span>📞 ${escapeHtml(item.contact)}</span>
+                <span>📅 ${new Date(item.date).toLocaleString('pt-BR')}</span>
+              </div>
+            </div>
+            <div class="item-actions">
+              <button onclick="app.toggleResolved('${item.id}')" 
+                style="background: ${item.resolved == 1 ? 'linear-gradient(45deg, #00ff88, #00cc66)' : 'linear-gradient(45deg, #ffaa00, #ff8800)'};">
+                ${item.resolved == 1 ? '↩️ Reabrir' : '✓ Resolver'}
+              </button>
+              <button class="btn-danger" onclick="app.deleteItem('${item.id}')">🗑️ Excluir</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      toggleResolved(id) {
+        const res = apiToggle(id);
+        if (res.success) {
+          this.loadItems();
+          this.applyFilters();
+          this.updateStats();
+        } else {
+          alert('Erro ao atualizar status');
+        }
+      }
+
+      deleteItem(id) {
+        if (!confirm('Tem certeza que deseja excluir este item?')) return;
+        const res = apiDelete(id);
+        if (res.success) {
+          this.loadItems();
+          this.applyFilters();
+          this.updateStats();
+        } else {
+          alert('Erro ao excluir item');
+        }
+      }
+    }
+
+    const app = new AchadosApp();
+  </script>
+</body>
+</html>
+
