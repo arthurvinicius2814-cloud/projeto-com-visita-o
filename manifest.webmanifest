@@ -1,0 +1,17 @@
+{
+  "name": "Achados & Perdidos",
+  "short_name": "Achados",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#6d5cff",
+  "icons": [
+    {
+      "src": "data:,",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
+
